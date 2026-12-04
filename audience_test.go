@@ -216,7 +216,7 @@ func TestAudienceAddMembersWithOptionalParams(t *testing.T) {
 	}
 }
 
-func TestAudienceListMembers(t *testing.T) {
+func TestAudienceListMembersWithOptionalParams(t *testing.T) {
 	baseURL := "http://localhost:4010"
 	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
 		baseURL = envURL
@@ -228,7 +228,15 @@ func TestAudienceListMembers(t *testing.T) {
 		option.WithBaseURL(baseURL),
 		option.WithAPIKey("My API Key"),
 	)
-	_, err := client.Audiences.ListMembers(context.TODO(), "key")
+	_, err := client.Audiences.ListMembers(
+		context.TODO(),
+		"key",
+		knock.AudienceListMembersParams{
+			After:    knock.F("after"),
+			Before:   knock.F("before"),
+			PageSize: knock.F(int64(0)),
+		},
+	)
 	if err != nil {
 		var apierr *knock.Error
 		if errors.As(err, &apierr) {

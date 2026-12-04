@@ -16,7 +16,7 @@ import (
 	"github.com/knocklabs/knock-go/internal/param"
 	"github.com/knocklabs/knock-go/internal/requestconfig"
 	"github.com/knocklabs/knock-go/option"
-	"github.com/knocklabs/knock-go/shared"
+	"github.com/knocklabs/knock-go/packages/pagination"
 )
 
 // An Audience is a segment of users.
@@ -54,15 +54,40 @@ func (r *AudienceService) AddMembers(ctx context.Context, key string, params Aud
 }
 
 // Returns a paginated list of members for the specified audience.
-func (r *AudienceService) ListMembers(ctx context.Context, key string, opts ...option.RequestOption) (res *AudienceListMembersResponse, err error) {
+//
+// Static audiences list members by the time they were added, newest first.
+//
+// Dynamic audiences list their current members ordered by user ID. They support
+// only forward pagination with `after` and return a `null` `total_count`.
+func (r *AudienceService) ListMembers(ctx context.Context, key string, query AudienceListMembersParams, opts ...option.RequestOption) (res *pagination.EntriesCursor[AudienceMember], err error) {
+	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if key == "" {
 		err = errors.New("missing required key parameter")
 		return nil, err
 	}
 	path := fmt.Sprintf("v1/audiences/%s/members", key)
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
-	return res, err
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// Returns a paginated list of members for the specified audience.
+//
+// Static audiences list members by the time they were added, newest first.
+//
+// Dynamic audiences list their current members ordered by user ID. They support
+// only forward pagination with `after` and return a `null` `total_count`.
+func (r *AudienceService) ListMembersAutoPaging(ctx context.Context, key string, query AudienceListMembersParams, opts ...option.RequestOption) *pagination.EntriesCursorAutoPager[AudienceMember] {
+	return pagination.NewEntriesCursorAutoPager(r.ListMembers(ctx, key, query, opts...))
 }
 
 // Removes one or more members from the specified audience.
@@ -129,32 +154,6 @@ func (r AudienceMemberRequestParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 
-// A paginated list of audience members.
-type AudienceListMembersResponse struct {
-	// A list of audience members.
-	Entries []AudienceMember `json:"entries" api:"required"`
-	// Pagination information for a list of resources.
-	PageInfo shared.PageInfo                 `json:"page_info" api:"required"`
-	JSON     audienceListMembersResponseJSON `json:"-"`
-}
-
-// audienceListMembersResponseJSON contains the JSON metadata for the struct
-// [AudienceListMembersResponse]
-type audienceListMembersResponseJSON struct {
-	Entries     apijson.Field
-	PageInfo    apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
-}
-
-func (r *AudienceListMembersResponse) UnmarshalJSON(data []byte) (err error) {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (r audienceListMembersResponseJSON) RawJSON() string {
-	return r.raw
-}
-
 type AudienceAddMembersParams struct {
 	// A list of audience members to add. You can add up to 1,000 members per request.
 	Members param.Field[[]AudienceMemberRequestParam] `json:"members" api:"required"`
@@ -169,6 +168,25 @@ func (r AudienceAddMembersParams) MarshalJSON() (data []byte, err error) {
 // URLQuery serializes [AudienceAddMembersParams]'s query parameters as
 // `url.Values`.
 func (r AudienceAddMembersParams) URLQuery() (v url.Values) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
+}
+
+type AudienceListMembersParams struct {
+	// The cursor to fetch entries after.
+	After param.Field[string] `query:"after"`
+	// The cursor to fetch entries before. Static audiences only.
+	Before param.Field[string] `query:"before"`
+	// The number of members per page (defaults to 25). Static audiences return at most
+	// 25 members per page, and dynamic audiences return at most 50.
+	PageSize param.Field[int64] `query:"page_size"`
+}
+
+// URLQuery serializes [AudienceListMembersParams]'s query parameters as
+// `url.Values`.
+func (r AudienceListMembersParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
 		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
