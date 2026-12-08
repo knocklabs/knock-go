@@ -57,8 +57,14 @@ func (r *AudienceService) AddMembers(ctx context.Context, key string, params Aud
 //
 // Static audiences list members by the time they were added, newest first.
 //
-// Dynamic audiences list their current members ordered by user ID and return a
-// `null` `total_count`.
+// Dynamic audiences list their current members ordered by user ID. They support
+// only forward pagination with `after` and return a `null` `total_count`.
+//
+// The rate limit depends on the audience type. Static audiences use tier 4, and
+// dynamic audiences use tier 2. Requests for static audiences and requests for
+// dynamic audiences count against separate limits. We plan to change this endpoint
+// to tier 2 for all audience types in a future release. Design your integration
+// for tier 2 now.
 func (r *AudienceService) ListMembers(ctx context.Context, key string, query AudienceListMembersParams, opts ...option.RequestOption) (res *AudienceListMembersResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if key == "" {
@@ -212,11 +218,12 @@ func (r AudienceAddMembersParams) URLQuery() (v url.Values) {
 type AudienceListMembersParams struct {
 	// The cursor to fetch entries after.
 	After param.Field[string] `query:"after"`
-	// The cursor to fetch entries before.
+	// The cursor to fetch entries before. Static audiences only.
 	Before param.Field[string] `query:"before"`
 	// The number of members per page (defaults to 25). Static audiences return at most
-	// 25 members per page, and dynamic audiences return at most 50. A larger value
-	// returns the maximum.
+	// 25 members per page, and dynamic audiences return at most 1,000. A larger value
+	// returns the maximum. For dynamic audiences, set `page_size` up to 1,000 to list
+	// many members.
 	PageSize param.Field[int64] `query:"page_size"`
 }
 
