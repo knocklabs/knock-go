@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.45.0](https://github.com/knocklabs/knock-go/compare/v1.44.0...v1.45.0) (2026-12-08)
+
+
+### Features
+
+* Add cursor paging and page size when listing audience members (v0.1.1862) ([76cd093](https://github.com/knocklabs/knock-go/commit/76cd093fea7090ecbb439de6669a1e3a51353ce5))
+* Filter and read workflow recipient runs with the new exited status (v0.1.1835) ([ceb3bc2](https://github.com/knocklabs/knock-go/commit/ceb3bc2dbe870baee3ee8eb23c69bdffeedcd4ed))
+* update api spec to v0.1.1867 ([03427a2](https://github.com/knocklabs/knock-go/commit/03427a2a249e660f3a69ab681b2b06ec2278789b))
+
+
+### Bug Fixes
+
+* List members response page info reshaped, breaking existing parsers (v0.1.1864) ([f554469](https://github.com/knocklabs/knock-go/commit/f55446954b1311215ccfd54082917ac067545de5))
+
 ## [1.44.0](https://github.com/knocklabs/knock-go/compare/v1.43.0...v1.44.0) (2026-10-20)
 
 
