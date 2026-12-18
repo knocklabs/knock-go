@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.0](https://github.com/knocklabs/knock-go/compare/v1.45.0...v1.46.0) (2026-12-18)
+
+
+### Features
+
+* Bulk set preferences now accepts a persistence strategy, merge or replace (v0.1.1872) ([40678e8](https://github.com/knocklabs/knock-go/commit/40678e82e4179b8a6649f68cfc8f38670ad14c9b))
+
 ## [1.45.0](https://github.com/knocklabs/knock-go/compare/v1.44.0...v1.45.0) (2026-12-15)
 
 
