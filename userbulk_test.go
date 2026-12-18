@@ -246,7 +246,8 @@ func TestUserBulkSetPreferencesWithOptionalParams(t *testing.T) {
 	)
 	_, err := client.Users.Bulk.SetPreferences(context.TODO(), knock.UserBulkSetPreferencesParams{
 		Preferences: knock.F(knock.UserBulkSetPreferencesParamsPreferences{
-			ID: knock.F("default"),
+			ID:                  knock.F("default"),
+			PersistenceStrategy: knock.F(knock.UserBulkSetPreferencesParamsPreferencesPersistenceStrategyMerge),
 			Categories: knock.F(map[string]knock.UserBulkSetPreferencesParamsPreferencesCategoriesUnion{
 				"marketing": shared.UnionBool(false),
 				"transactional": knock.UserBulkSetPreferencesParamsPreferencesCategoriesPreferenceSetWorkflowCategorySettingObject{

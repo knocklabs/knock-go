@@ -56,9 +56,10 @@ func (r *UserBulkService) Identify(ctx context.Context, body UserBulkIdentifyPar
 
 // Bulk sets the preferences for up to 1,000 users at a time. The preference
 // set `:id` can be either `default` or a `tenant.id`. Learn more
-// about [per-tenant preferences](/preferences/tenant-preferences). Note that this
-// is a destructive operation and will replace any existing users' preferences with
-// the preferences sent.
+// about [per-tenant preferences](/preferences/tenant-preferences). By default,
+// this replaces each user's specified preference set. Set
+// `__persistence_strategy__` to `merge` inside `preferences` to update only the
+// supplied preferences.
 func (r *UserBulkService) SetPreferences(ctx context.Context, body UserBulkSetPreferencesParams, opts ...option.RequestOption) (res *BulkOperation, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "v1/users/bulk/preferences"
@@ -85,8 +86,9 @@ func (r UserBulkIdentifyParams) MarshalJSON() (data []byte, err error) {
 }
 
 type UserBulkSetPreferencesParams struct {
-	// A preference set to apply in a bulk operation. Always replaces existing
-	// preferences for the specified set.
+	// A preference set to apply in a bulk operation. Replaces the specified set by
+	// default. Set `__persistence_strategy__` to `merge` to preserve unspecified
+	// preferences.
 	Preferences param.Field[UserBulkSetPreferencesParamsPreferences] `json:"preferences" api:"required"`
 	// A list of user IDs.
 	UserIDs param.Field[[]string] `json:"user_ids" api:"required"`
@@ -96,11 +98,15 @@ func (r UserBulkSetPreferencesParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 
-// A preference set to apply in a bulk operation. Always replaces existing
-// preferences for the specified set.
+// A preference set to apply in a bulk operation. Replaces the specified set by
+// default. Set `__persistence_strategy__` to `merge` to preserve unspecified
+// preferences.
 type UserBulkSetPreferencesParamsPreferences struct {
 	// Identifier for the preference set to update. Can be `default` or a tenant ID.
 	ID param.Field[string] `json:"id"`
+	// Controls how the preference set is persisted. 'replace' will completely replace
+	// the preference set, 'merge' will merge with existing preferences.
+	PersistenceStrategy param.Field[UserBulkSetPreferencesParamsPreferencesPersistenceStrategy] `json:"__persistence_strategy__"`
 	// An object where the key is the category and the values are the preference
 	// settings for that category.
 	Categories param.Field[map[string]UserBulkSetPreferencesParamsPreferencesCategoriesUnion] `json:"categories"`
@@ -120,6 +126,23 @@ type UserBulkSetPreferencesParamsPreferences struct {
 
 func (r UserBulkSetPreferencesParamsPreferences) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// Controls how the preference set is persisted. 'replace' will completely replace
+// the preference set, 'merge' will merge with existing preferences.
+type UserBulkSetPreferencesParamsPreferencesPersistenceStrategy string
+
+const (
+	UserBulkSetPreferencesParamsPreferencesPersistenceStrategyMerge   UserBulkSetPreferencesParamsPreferencesPersistenceStrategy = "merge"
+	UserBulkSetPreferencesParamsPreferencesPersistenceStrategyReplace UserBulkSetPreferencesParamsPreferencesPersistenceStrategy = "replace"
+)
+
+func (r UserBulkSetPreferencesParamsPreferencesPersistenceStrategy) IsKnown() bool {
+	switch r {
+	case UserBulkSetPreferencesParamsPreferencesPersistenceStrategyMerge, UserBulkSetPreferencesParamsPreferencesPersistenceStrategyReplace:
+		return true
+	}
+	return false
 }
 
 // Workflow or category preferences within a preference set
